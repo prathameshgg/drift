@@ -1,19 +1,43 @@
 import { NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
 import { apiKeySchema } from "@/lib/validations/project";
+import { authOptions } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+
+async function resolveUserId() {
+  const session = await getServerSession(authOptions);
+  if (session?.user?.id) return session.user.id;
+
+  const demo = await prisma.user.upsert({
+    where: { email: "demo@drift.dev" },
+    update: {},
+    create: { email: "demo@drift.dev", name: "Demo User" },
+  });
+  return demo.id;
+}
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
     const validated = apiKeySchema.parse(body);
+    const userId = await resolveUserId();
 
     const generatedKey = "drift_live_" + Math.random().toString(36).substring(2, 18);
 
-    return NextResponse.json({
-      key: {
-        id: "key_" + Math.random().toString(36).substring(2, 9),
+    const created = await prisma.apiKey.create({
+      data: {
+        userId,
         name: validated.name,
         key: generatedKey,
-        createdAt: new Date().toISOString(),
+      },
+    });
+
+    return NextResponse.json({
+      key: {
+        id: created.id,
+        name: created.name,
+        key: created.key,
+        createdAt: created.createdAt.toISOString(),
       },
     }, { status: 201 });
   } catch (error: any) {

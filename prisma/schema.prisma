@@ -42,7 +42,7 @@ model User {
   accounts      Account[]
   sessions      Session[]
   memberships   Membership[]
-  apiKeys       APIKey[]
+  apiKeys       ApiKey[]
   auditLogs     AuditLog[]
   notifications Notification[]
 }
@@ -150,7 +150,7 @@ model Report {
   analysis Analysis? @relation(fields: [analysisId], references: [id], onDelete: SetNull)
 }
 
-model APIKey {
+model ApiKey {
   id        String    @id @default(cuid())
   userId    String
   name      String
@@ -159,6 +159,8 @@ model APIKey {
   createdAt DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("APIKey")
 }
 
 model AuditLog {

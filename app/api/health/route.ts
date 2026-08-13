@@ -1,14 +1,23 @@
 import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
 
 export async function GET() {
+  let database = "CONNECTED";
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+  } catch (error) {
+    console.error("Health DB probe failed:", error);
+    database = "UNREACHABLE";
+  }
+
   return NextResponse.json({
-    status: "HEALTHY",
+    status: database === "CONNECTED" ? "HEALTHY" : "DEGRADED",
     version: "v1.4.2",
     timestamp: new Date().toISOString(),
     probes: {
       astParser: "ONLINE",
       replayEngine: "ONLINE",
-      database: "CONNECTED",
+      database,
     },
     uptimeSeconds: process.uptime(),
   });

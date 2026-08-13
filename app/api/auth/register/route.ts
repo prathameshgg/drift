@@ -1,24 +1,49 @@
 import { NextResponse } from "next/server";
+import bcrypt from "bcryptjs";
 import { registerSchema } from "@/lib/validations/auth";
+import { prisma } from "@/lib/prisma";
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const validatedData = registerSchema.parse(body);
+    const validated = registerSchema.parse(body);
 
-    // Mock successful user registration response
+    const existing = await prisma.user.findUnique({
+      where: { email: validated.email },
+    });
+
+    if (existing) {
+      return NextResponse.json(
+        { error: "An account with this email already exists" },
+        { status: 409 }
+      );
+    }
+
+    const passwordHash = await bcrypt.hash(validated.password, 10);
+
+    const user = await prisma.user.create({
+      data: {
+        name: validated.name,
+        email: validated.email,
+        passwordHash,
+      },
+    });
+
     return NextResponse.json(
       {
         message: "User registered successfully",
         user: {
-          id: "usr_" + Math.random().toString(36).substring(2, 9),
-          name: validatedData.name,
-          email: validatedData.email,
+          id: user.id,
+          name: user.name,
+          email: user.email,
         },
       },
       { status: 201 }
     );
   } catch (error: any) {
+    if (error?.name === "ZodError") {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
     return NextResponse.json({ error: error.message || "Invalid input" }, { status: 400 });
   }
 }
