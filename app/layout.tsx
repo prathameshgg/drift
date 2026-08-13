@@ -1,6 +1,7 @@
 import React from "react";
 import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono, Poppins } from "next/font/google";
+import { Analytics } from "@vercel/analytics/react";
 import "@/styles/globals.css";
 import { AppProviders } from "@/providers";
 import { Navbar } from "@/components/layout/navbar";
@@ -90,6 +91,7 @@ export default function RootLayout({
             </PageTransition>
             <Footer />
           </div>
+          <Analytics />
           <Toaster />
           <GlobalSearchModal />
         </AppProviders>

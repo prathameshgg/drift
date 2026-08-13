@@ -3,8 +3,13 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 
+const secret = process.env.NEXTAUTH_SECRET;
+if (!secret) {
+  throw new Error("NEXTAUTH_SECRET is not set");
+}
+
 export const authOptions: NextAuthOptions = {
-  secret: process.env.NEXTAUTH_SECRET || "drift_super_secret_jwt_key_98f30192a837c49120a",
+  secret,
   session: {
     strategy: "jwt",
   },
@@ -28,7 +33,10 @@ export const authOptions: NextAuthOptions = {
             where: { email: credentials.email },
           });
 
-          if (user?.passwordHash && (await bcrypt.compare(credentials.password, user.passwordHash))) {
+          if (
+            user?.passwordHash &&
+            (await bcrypt.compare(credentials.password, user.passwordHash))
+          ) {
             return {
               id: user.id,
               name: user.name ?? credentials.email,
@@ -40,13 +48,18 @@ export const authOptions: NextAuthOptions = {
           console.error("Auth DB lookup failed:", error);
         }
 
-        // Demo Authenticated User (fallback so the demo never blocks login)
-        return {
-          id: "usr_101",
-          name: "Tyrell (Lead Architect)",
-          email: credentials.email,
-          image: "https://avatar.vercel.sh/tyrell",
-        };
+        // Demo Authenticated User — only enabled outside production so the
+        // demo never blocks login, without allowing open login in production.
+        if (process.env.NODE_ENV !== "production") {
+          return {
+            id: "usr_101",
+            name: "Tyrell (Lead Architect)",
+            email: credentials.email,
+            image: "https://avatar.vercel.sh/tyrell",
+          };
+        }
+
+        return null;
       },
     }),
   ],

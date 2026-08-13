@@ -2,9 +2,17 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { registerSchema } from "@/lib/validations/auth";
 import { prisma } from "@/lib/prisma";
+import { clientIp, rateLimit } from "@/lib/security";
 
 export async function POST(req: Request) {
   try {
+    if (!rateLimit(`register:${clientIp(req)}`, 5, 60_000)) {
+      return NextResponse.json(
+        { error: "Too many requests, slow down" },
+        { status: 429 }
+      );
+    }
+
     const body = await req.json();
     const validated = registerSchema.parse(body);
 
@@ -44,6 +52,9 @@ export async function POST(req: Request) {
     if (error?.name === "ZodError") {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
-    return NextResponse.json({ error: error.message || "Invalid input" }, { status: 400 });
+    return NextResponse.json(
+      { error: error.message || "Invalid input" },
+      { status: 400 }
+    );
   }
 }
